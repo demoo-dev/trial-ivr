@@ -1,0 +1,27 @@
+# Trial CCaaS — Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Telegram Bot Framework
+python-telegram-bot==22.7
+
+# Asterisk AMI (Manager Interface)
+panoramisk==1.4
+
+# Asterisk ARI (REST Interface) — uses aiohttp
+aiohttp==3.11.18
+
+# Database — async SQLAlchemy
+SQLAlchemy==2.0.41
+aiosqlite==0.21.0       # SQLite driver (development)
+asyncpg==0.31.0         # PostgreSQL driver (production)
+
+# Encryption
+cryptography==47.0.0
+
+# Environment variables
+python-dotenv==1.0.1
+
+# Testing
+pytest==8.4.2
+pytest-asyncio==0.26.0
+hypothesis==6.131.0

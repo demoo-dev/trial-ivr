@@ -1,0 +1,12 @@
+.env
+*.db
+*.sqlite
+*.log
+*.pyc
+__pycache__/
+.pytest_cache/
+.hypothesis/
+venv/
+piper-voices/
+*.tar.gz
+*.bak.*
