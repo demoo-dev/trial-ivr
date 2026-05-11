@@ -111,6 +111,15 @@ class LeadManager:
             Counts of imported, rejected (invalid E.164), and duplicate
             rows.
         """
+        # Header-less files (one phone per line) are common when users
+        # paste a list. Detect them by checking whether the first line
+        # contains any recognised column name; if not, prepend a synthetic
+        # header so DictReader treats every line as a phone number.
+        first_line = file_content.split("\n", 1)[0].lower()
+        recognised = {*_PHONE_COLUMNS, "name"}
+        if not any(col in first_line for col in recognised):
+            file_content = "phone_number\n" + file_content
+
         reader = csv.DictReader(io.StringIO(file_content))
 
         imported = 0

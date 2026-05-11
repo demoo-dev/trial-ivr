@@ -510,7 +510,7 @@ async def _start_campaign_entry(update: Update, context: ContextTypes.DEFAULT_TY
         async with get_session() as session:
             result = await session.execute(
                 select(Campaign)
-                .where(Campaign.status.in_(["idle", "paused"]))
+                .where(Campaign.status.in_(["idle", "paused", "stopped", "running"]))
                 .order_by(Campaign.id)
             )
             campaigns = result.scalars().all()
@@ -518,8 +518,7 @@ async def _start_campaign_entry(update: Update, context: ContextTypes.DEFAULT_TY
         if not campaigns:
             await query.edit_message_text(
                 "▶️ *Start Campaign*\n\n"
-                "No campaigns available to start.\n"
-                "Only idle or paused campaigns can be started.",
+                "No campaigns found. Create one first via 📋 New Campaign.",
                 parse_mode="Markdown",
                 reply_markup=_BACK_TO_CAMPAIGNS_KEYBOARD,
             )
@@ -579,15 +578,10 @@ async def _start_campaign_select(update: Update, context: ContextTypes.DEFAULT_T
                 )
                 return ConversationHandler.END
 
-            if campaign.status not in ("idle", "paused"):
-                await query.edit_message_text(
-                    f"❌ Campaign #{campaign.id} is currently *{campaign.status}* "
-                    f"and cannot be started.",
-                    parse_mode="Markdown",
-                    reply_markup=_BACK_TO_CAMPAIGNS_KEYBOARD,
-                )
-                return ConversationHandler.END
-
+            # Allow starting from idle/paused/stopped (re-run completed campaigns)
+            # and also "running" because in-memory state is lost across bot
+            # restarts; the dialer's start_campaign() guards against a real
+            # already-running task internally.
             # Snapshot values before leaving session
             c_trunk = campaign.trunk or "main-trunk"
             c_caller_id = campaign.caller_id or ""
@@ -1071,15 +1065,9 @@ async def _import_leads_receive_csv(
         )
         return _IL_UPLOAD_CSV
 
-    # Validate file type
-    file_name = document.file_name or ""
-    if not file_name.lower().endswith(".csv"):
-        await update.message.reply_text(
-            "❌ Invalid file type. Please upload a `.csv` file.",
-            parse_mode="Markdown",
-            reply_markup=_CANCEL_KEYBOARD,
-        )
-        return _IL_UPLOAD_CSV
+    # Accept any text-readable file (.csv, .txt, .tsv, etc.)
+    # Content validity is checked further down via UnicodeDecodeError +
+    # the import_csv parser, which now also handles header-less lists.
 
     campaign_id = context.user_data.get("cflow_import_campaign_id")
     if campaign_id is None:
